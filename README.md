@@ -2,7 +2,7 @@
 
 A fully-featured, browser-based chess platform built as a **single HTML file** — no build step, no server, no installation. Open `chess.html` in any modern browser and play.
 
-![KnightFall Chess](https://img.shields.io/badge/built%20with-HTML%20%2B%20CSS%20%2B%20JS-blue?style=flat-square) ![Engine](https://img.shields.io/badge/engine-Stockfish%2016%20NNUE-green?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-orange?style=flat-square)
+![KnightFall Chess](https://img.shields.io/badge/built%20with-HTML%20%2B%20CSS%20%2B%20JS-blue?style=flat-square) ![Engine](https://img.shields.io/badge/engine-Stockfish%2019%20Lite-green?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-orange?style=flat-square)
 
 ---
 
@@ -58,17 +58,25 @@ Countdown timers shown next to each player's captured pieces. Active player glow
 - **Cross-tab tournament rooms:** offer written to `localStorage`, polled by the opponent's tab every 1.5 seconds
 - Any move cancels a pending offer
 
-### 📊 Stockfish Game Analysis
-Post-game review powered by **Stockfish 16 NNUE** — the strongest freely available chess engine, running entirely in-browser via WebAssembly (no server needed).
+### 👁 Spectating
+Anyone can watch a live game by entering its **8-digit room code** (Home → **Spectate**, or 1v1 Duel → Separate devices → **Spectate**). Works for online duels and for tournament matches.
+- Read-only: spectators can't move, premove, offer draws or rematch, and never see draw offers
+- Live moves and **clocks**, result popups, and rematches are followed automatically
+- Players see how many people are watching (👁 N watching)
+- In tournaments every match has its own **match code** (shown in the hub next to a **Spectate** button), so people on other devices can watch too
 
-- Every position analysed at **depth 18**
-- Each move classified: ★ Best · !! Excellent · ! Good · ?! Inaccuracy · ? Mistake · ?? Blunder · 📖 Book
-- **Accuracy scores** per player (exponential formula matching chess.com / Lichess)
-- **Eval bar** showing advantage after every move
-- **Best-move arrow** drawn on the board in gold
-- **Continuation line** — up to 5 best moves suggested
-- Full annotated move list; navigate with ← → keyboard or by clicking any move
-- Classification summary pills (count of each category)
+### ⚡ Premove & dragging
+- **Drag and drop** or click-click. Built on pointer events, so mouse, touch and pen all behave the same; the dragged piece follows the pointer and the square you'd drop on is highlighted
+- **Premove** (online duels and tournament rooms): while it's your opponent's turn, pick one of your pieces and choose where it should go. It plays the moment they move, and is quietly dropped if it's no longer legal. Right-click, Esc, or clicking an empty square cancels it. One premove at a time.
+
+### 📊 Game Review
+After a game ends, press **Game Review** (in the result popup, or the button that stays in the sidebar) to have every move checked by **Stockfish 19 (Lite)**, running in your browser, no server needed.
+
+- Each move is rated: ★ Best · !! Excellent · ! Good · ?! Inaccuracy · ? Mistake · ?? Blunder · 📖 Book (an early move that doesn't lose anything; there is no opening database). A checkmating move is always Best.
+- **Accuracy** per player, an **eval bar**, a **best-move arrow** on the board, and the engine's suggested continuation
+- Click any move, or use ← → ↑ ↓ on the keyboard, to step through the game
+- The engine loads in the background when a game starts. If it can't start or stops responding, the review shows a clear message with **Try again**; it never spins forever. Closing the review and re-opening it always works.
+- The engine files live in the [`engine/`](engine) folder (about 1.9 MB). If they are missing, the app falls back to downloading the same engine from a CDN.
 
 ### ♟ Move Navigation
 - ⏮ ◀ ▶ ⏭ buttons in sidebar to step through any game move-by-move
@@ -114,7 +122,6 @@ cd kngihtfall-multiplayer-chess-game
 open chess.html
 ```
 
-> **Stockfish note:** The game analysis feature requires `SharedArrayBuffer`. If your browser blocks it when opening from `file://`, serve locally instead: `npx serve .` then open `http://localhost:3000/chess.html`
 
 ---
 
@@ -123,7 +130,7 @@ open chess.html
 | Library | Version | Purpose |
 |---|---|---|
 | [chess.js](https://github.com/jhlywa/chess.js) | 0.10.3 | Move validation, check/checkmate/draw detection, FEN/PGN |
-| [Stockfish](https://stockfishchess.org/) | 16 NNUE | Post-game analysis engine (WebAssembly, runs in-browser) |
+| [Stockfish](https://stockfishchess.org/) (via [Stockfish.js](https://github.com/nmrugg/stockfish.js)) | 19 Lite, single-threaded | Game Review engine (WebAssembly in a Web Worker, self-hosted in `engine/`) |
 | [Firebase Realtime Database](https://firebase.google.com/products/realtime-database) | 10.12.0 | Real-time move sync, role claiming, draw offers, results across devices |
 | HTML5 Canvas | Native | Board rendering, piece drawing, drag ghost, review arrows |
 | [Rajdhani](https://fonts.google.com/specimen/Rajdhani) / [Inter](https://fonts.google.com/specimen/Inter) / [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | via Google Fonts | Typography |
@@ -137,6 +144,7 @@ No framework. No bundler. No build step. Pure HTML + CSS + JavaScript.
 ```
 knightfall-chess/
 ├── chess.html        ← The entire application (single file)
+├── engine/           ← Stockfish 19 Lite (.js + .wasm, ~1.9 MB) used by Game Review, with its GPLv3 licence
 ├── README.md         ← This file
 ├── HANDOFF.md        ← Full iteration-by-iteration developer handoff log
 ├── .gitignore        ← Standard web project ignores
@@ -154,7 +162,7 @@ knightfall-chess/
 | Safari 15.4+ | ✅ Full support (`roundRect` required) |
 | Mobile Chrome / Safari | ✅ Touch support (tap + drag) |
 
-> Stockfish 16 WASM requires `SharedArrayBuffer`. If your browser blocks it (some do when opening a local file), the analysis feature will show "Stockfish unavailable". Everything else still works. To enable it, serve the file via a local server: `npx serve .`
+> Game Review uses the single-threaded Stockfish build, which needs no special server headers, so it works on GitHub Pages and from `npx serve .`. (Opening `chess.html` straight from disk can block Web Workers in some browsers; use a local server if the review says the engine could not start.)
 
 ---
 
@@ -212,6 +220,6 @@ MIT — see [LICENSE](LICENSE).
 ## Acknowledgements
 
 - [chess.js](https://github.com/jhlywa/chess.js) by Jeff Hlywa — rock-solid chess logic library
-- [Stockfish](https://stockfishchess.org/) — the world's strongest open-source chess engine
+- [Stockfish](https://stockfishchess.org/) and [Stockfish.js](https://github.com/nmrugg/stockfish.js) (Chess.com's in-browser port) — the engine behind Game Review
 - Move classification formula inspired by [chess.com](https://www.chess.com) and [Lichess](https://lichess.org) accuracy systems
 - Chess pieces: the "Cburnett" set by [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett), via Lichess (see *Credits & licences* below)
