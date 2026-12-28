@@ -518,4 +518,42 @@ Harness extended to 144 checks (jsdom + in-memory fake Firebase): mode toggles o
 
 ---
 
-*Last updated: Iteration 16*
+## Iteration 17 — Game Review fixed, premove, pointer dragging, spectating
+
+**Feedback from playtesters:** (1) no premove; (2) a third person should be able to spectate a live game by room code, with a button in 1v1 duels and tournaments; (3) dragging pieces; bugs: (4) Game Review/Stockfish "buffers forever"; (5) after leaving a stuck review there is no way to start it again, and "Game Analysis" should be called "Game Review".
+
+### Game Review (bugs 4 and 5)
+- **Root cause:** the old code loaded `stockfish@16.0.0` from a CDN as a plain `<script>` and then waited for `readyok` with *no timeout, no error state and no cancellation*. That 16.0.0 build is a multi-threaded Worker build whose neural network is not bundled, so it never answered and the spinner never stopped. Closing the review also left the old analysis loop pending.
+- **Engine:** now Stockfish 19 **Lite, single-threaded** (`engine/stockfish-19-lite-single.js` + `.wasm`, 1.9 MB, GPLv3, files shipped in the repo). It needs no special headers, so it works on GitHub Pages. Loaded with `new Worker('engine/...js')`. If that fails (files missing) it falls back to jsDelivr through a Blob worker, passing the `.wasm` URL in the worker URL's `#hash` (this is how the engine finds its wasm; the CDN path was verified in tests with a fake worker, **not in a real browser**).
+- **Never hangs:** every wait has a timeout (`ENGINE_TIMEOUTS`: start 20 s local / 30 s CDN, 15 s per search). A failure shows a message with **Try again** / **Back to game**. A stalled engine is discarded so Try again starts a fresh one.
+- **Cancellation:** `rvRunId` is bumped on open/close; stale loops stop at their next step and `closeReview()` stops the engine. Re-opening works any number of times and reuses the running engine.
+- **Persistent button:** a **Game Review** button stays in the sidebar once a game has ended (`updateReviewButton`). All "Game Analysis"/"Analyse Game" labels are now "Game Review".
+- The engine is started in the background when a game begins (`warmUpEngine`), so a review usually opens instantly.
+- **Accuracy fixes found along the way:** (a) finished positions (mate/draw) are scored without the engine; before, the final eval was 0 so the *mating move was rated a blunder*; (b) scores are clamped to +/-1000 cp before computing losses so a mate doesn't wreck the averages; (c) "Book" now only applies to early moves that lose nothing (it used to label every one of the first 10 plies Book, even blunders); (d) checkmating moves are always "Best"; (e) the search is `go depth 16 movetime 1200`.
+- Lite network note: the lite net is a little weaker than full Stockfish; far above human strength, fine for review.
+
+### Input: dragging + premove
+- Input rewritten on **Pointer Events** (`pointerdown/move/up/cancel`, pointer capture): mouse, touch and pen share one path. Bigger ghost piece, drop-square highlight, off-board release cancels, right button ignored.
+- **Honest note:** dragging already existed in the old mouse/touch code and I could not reproduce a failure, so I rebuilt it rather than patch it. If your friends saw something specific (phone? Safari?), tell me and I'll chase it.
+- **Premove** (`canPremove`, `premoveTargets`, `runPremove`): only in rooms, for your own pieces, on the opponent's turn. Targets follow the piece pattern ignoring blockers (like chess.com/Lichess); the move is validated when it runs and silently dropped if illegal. Cancel: right-click, Esc, click an empty/enemy square. One premove (no queue). Highlighted in red-orange.
+- `gameEnded` now also blocks input. Before, only checkmate/stalemate locked the board; after a time-out, agreed draw or forfeit it stayed playable.
+
+### Spectating
+- Entry points: Home -> **Spectate**; 1v1 Duel -> Separate devices -> **Spectate**; tournament hub **Spectate** button (opens `#room=<id>&spectate=1`). Code lookup tries `rooms/duel_<code>/lobby` (must be `playing`) then `rooms/t_<code>`.
+- Spectators: `myRole='spectator'`, `roomParams.spectator=true`. They never write results, see draw offers, get Play Again/Rematch, or forfeit anything. They follow rematches (`applyRematch`) and see "X has left the game".
+- **Clocks:** `writeMoveToFirebase` now stores `clockW/clockB` with each move; spectators set their clocks from it, minus elapsed time measured on Firebase's clock (`.info/serverTimeOffset`).
+- **Watcher count:** `rooms/<id>/spectators/<clientId>` (removed by `onDisconnect`, re-added on reconnect) is shown to everyone as "N watching".
+- **Tournament match codes:** each match gets `t_<8 digits>` on first open (shown in the hub). This also fixed two latent bugs: all tournaments used to share `rooms/0, rooms/1...` (two tournaments would clash), and **"Rejoin Match Room" re-wrote the room, wiping a game in progress and the claimed seats.** The room is now created once. Old `#room=0` style links still work.
+
+### Testing
+Four suites (jsdom + in-memory fake Firebase, plus the **real Stockfish 19 engine** for review): 144 original/regression + 29 review + 31 input + 58 spectate = **262 checks passing**, ESLint `no-undef` clean. Not covered: real browsers (Worker/wasm loading, touch devices), real network latency, how the new screens look.
+
+### Known limitations / ideas
+- One premove only (chess.com allows a queue).
+- Spectators can join any room whose code they know; rules are still open per room.
+- Refreshing a player's tab still loses their seat (no rejoin).
+- Promotion is automatically a queen; there is no Resign button yet.
+
+---
+
+*Last updated: Iteration 17*
