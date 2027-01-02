@@ -556,4 +556,35 @@ Four suites (jsdom + in-memory fake Firebase, plus the **real Stockfish 19 engin
 
 ---
 
-*Last updated: Iteration 17*
+## Iteration 18 — Persistent tournaments (join by code, personal links, resume)
+
+**Request:** keep tournament progress after the browser is closed (tournaments last 1–2 weeks); users get back in via personal invite links (accounts later); live matches with a time control chosen before the start (10 min, 30 min, 1 hour, 10+5, 15+10 ...); players join by **tournament code** and the organizer starts it; 3+ players.
+
+### What changed
+- **The tournament moved into Firebase** (`rooms/tour_<code>`, so no database-rule change is needed): `name, status ('lobby'|'running'), tc, mode, organizerId, players/<pid>{name, th, joinedAt, withdrawn}, fixtures/<fid>{round, whiteId, blackId, code, roomId:'t_<code>', opened, openedBy, result{value,reason}}`. The hub is just a live view of it (`onTournamentSnapshot` -> `buildTournamentView` -> renderers). Standings are **computed** from fixture results (`computeScores`), never stored.
+- **Flow:** Home -> Tournament -> menu (Create / Join with a code / My tournaments). Lobby (Players tab) -> organizer starts (needs >= 3, max 16) -> `genRoundRobin(playerIds)` creates fixtures, each with its own 8-digit match code. Joining uses the "listen first, then transaction" pattern (Firebase transactions abort on an empty cache); names are unique case-insensitively.
+- **Identity = personal link** `#t=<code>&p=<token>`. The 32-hex token is kept in `localStorage` (`kf_tournaments_v1`, list shown as *My tournaments*); only `sha256(token)` is stored online (`th`), using a small built-in SHA-256 (`sha256Hex`, so it works without `crypto.subtle`; tested against Node). Opening a link logs you in and remembers it. The organizer can issue a new link (old one stops working at once). **This is "log me back in as me", not security** (open database rules).
+- **Seats come from identity, not from claiming.** A match tab (`#room=t_<code>&t=<tcode>&f=<fid>`) works out your seat from your stored token (`openTournamentMatch` -> `joinAsSeat`); non-players become spectators. No role claims means a returning player can't be locked out by a seat that was never released. The first player to arrive creates the room (transaction).
+- **Resuming a game:** clocks are "real time". Each move stores `clockW/clockB` + server timestamp; a player opening a game already under way (`prevLen===0 && newLen>0`) rebuilds their clock from the snapshot minus elapsed time (`syncSpectatorClocks`, reused).
+- **Results** are written to the fixture by the players' devices when a game ends (`recordTournamentResult`, first write wins via transaction). Safety net `reconcileTournament` (every 30 s while a hub is open, and on open) settles games nobody recorded: a room result that wasn't copied, or a side that ran out of time while everyone was away (`timedOutSide`).
+- **Organizer tools:** Set result (no-show/dispute), Withdraw (awards their unfinished games to opponents), New link, Delete tournament; players can leave the lobby.
+- **Removed:** the old same-tab flow (`buildNameFields`, `startTournament`, `openMatchRoom`, `recordMatchResult`, `screen-tournament-setup`, organizer-types-all-names). Old `#room=<n>` links with the "who are you?" screen still work.
+- Time controls: added **10+5** and **15 min**.
+
+### Bugs found and fixed along the way
+- Error messages on the Join Tournament screen vanished instantly (form re-validation cleared them); same trap the duel join had already avoided.
+- (From iteration 17, now gone with the rewrite) Rejoining a match reset its room; tournaments shared `rooms/0..n`.
+
+### Testing
+`test_tournament.js` (70 checks): SHA-256 vs Node; create -> join -> duplicate names -> leave lobby -> start (needs 3) -> late join refused; "closing the browser" (fresh windows seeded only with localStorage) and opening a personal link on an empty device; wrong token refused; match opened from the hub, identity-based seats, stranger becomes spectator, "X is waiting"; draw recorded and standings updated on every hub; a game resumed after 40 s away with the clock rebuilt; a game nobody finished settled on time; organizer set-result / withdraw / new link (old link dead) / champion banner / delete. All suites: 144 + 38 + 31 + 29 + 70 = **312 checks**, ESLint clean. **Not covered:** real browsers/devices, real Firebase latency and rules.
+
+### Known limitations / ideas
+- No accounts yet (planned: Firebase Authentication + proper database rules, which would also secure results).
+- No notifications ("your match is ready"); players coordinate themselves. That needs a backend or a paid plan.
+- Clocks keep running while a player is away (by design for live games). A missing player can lose on time.
+- Only single round-robin; no tiebreak beyond points, wins, name.
+- The organizer's own personal link can't be re-issued by anyone else; if they lose it (and their device storage) the organizer role is lost.
+
+---
+
+*Last updated: Iteration 18*
