@@ -47,7 +47,7 @@ chess.html
     ├── Input: pointer-event dragging, premove
     ├── Spectating (room codes, spectator clocks, watcher count)
     ├── Online duel: rematch, presence and forfeit
-    ├── Tournament mode (round-robin, rooms, leaderboard)
+    ├── Persistent tournaments (Firebase-backed lobby, personal links, fixtures, standings, reconcile)
     ├── Role selection (new-tab rooms)
     ├── Game launch & UI refresh
     ├── Game-over handling
@@ -87,6 +87,7 @@ Then open `http://localhost:8080/chess.html`.
 - **Engine files.** `engine/` holds Stockfish (GPLv3). Keep `COPYING.txt` with it. To upgrade, replace the `.js` and `.wasm` together and update `ENGINE_FILE` / `ENGINE_CDN` in `chess.html`.
 - **Pieces and licences.** The embedded piece SVGs (`PIECE_SVG`) carry their own licence (see the README's *Credits & licences*). Keep attribution if you change them.
 - **Test on mobile.** The layout is responsive; check that touch drag-and-drop still works after your change.
+- **Tournament data lives in Firebase.** Everything under `rooms/tour_<code>` is the source of truth; the hub only renders it. Keep results idempotent (write with a transaction that only sets a missing value).
 - **Don't break tournament rooms.** The cross-tab `postMessage` + `localStorage` role-claim system is subtle — test with multiple browser tabs open.
 
 ---

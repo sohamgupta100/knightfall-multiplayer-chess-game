@@ -21,14 +21,12 @@ A fully-featured, browser-based chess platform built as a **single HTML file** �
   - **Rematch:** after a game either player can ask for a rematch. If the other accepts, colours swap and a fresh game starts in the same room; if they decline, the asker is told.
   - **Leaving / closing the tab:** pressing Leave or closing the tab mid-game forfeits and the win goes to the opponent. If a player's connection simply drops, the opponent sees a 20-second countdown and is awarded the win if they don't come back.
 
-**Tournament (Round-Robin)**
-- 3–8 players
-- Automatically generates a round-robin fixture schedule (every player faces every other exactly once)
-- Each match opens in its own browser tab — players can join from different devices
-- Role selection on joining: White player, Black player, or Spectator
-- Auto-spectator: if both player slots are already claimed, late joiners become spectators automatically
-- Live leaderboard (WCC-style): Points, Wins, Draws, Losses, Played — sorted by Pts → W → Name
-- Results post back to the tournament hub tab automatically via `postMessage`
+**Tournament (Round-Robin)** — saved online, so it survives closing the browser
+- 3–16 players. The organizer creates it (name, time control, Friendly/Competitive), shares the **8-digit tournament code**, and starts it when everyone has joined
+- Players join with the code and their name, and get a **personal link** that brings them back to their seat from any device
+- Everyone plays everyone once; matches are played **live** whenever the two players agree on a time. Tournaments can run for days or weeks
+- Live standings (points, W/D/L) are worked out from the saved results
+- Organizer tools: set a result for a no-show, withdraw a player who dropped out (their unfinished games go to their opponents), issue a new link to someone who lost theirs, delete the tournament
 
 ### ⚖ Friendly vs Competitive
 The host chooses a mode next to the time control, for same-device duels, online duels and tournaments:
@@ -55,7 +53,7 @@ Countdown timers shown next to each player's captured pieces. Active player glow
 
 ### 🤝 Draw Offer
 - **Same device:** offer instantly shows accept/decline banner to the other side
-- **Cross-tab tournament rooms:** offer written to `localStorage`, polled by the opponent's tab every 1.5 seconds
+- **Room games:** the offer is written to the game's Firebase room and the opponent sees it instantly
 - Any move cancels a pending offer
 
 ### 👁 Spectating
@@ -168,16 +166,18 @@ knightfall-chess/
 
 ## How Tournament Mode Works
 
-1. Go to **Tournament** on the home screen
-2. Enter 3–8 player names and choose a time control
-3. Click **Generate Tournament** — a full round-robin schedule is created
-4. For each fixture, click **Open Match Room** — this opens a new browser tab
-5. Each player opens the link on their own device/tab and selects their role
-6. The game is played; when it ends, the result is automatically sent back to the hub tab via `window.postMessage`
-7. The hub leaderboard and fixture list update in real time
-8. When all matches are played, the champion is announced
+1. **Organizer:** Home → **Tournament** → **Create tournament**. Enter a name, pick a time control (for example 10+5 or 30 min) and Friendly or Competitive, then create it. You get an 8-digit code and a **personal link**.
+2. **Players:** Tournament → **Join with a code**. Enter the code and a name (names must be unique). You also get a personal link. It is remembered on this device and listed under *My tournaments*.
+3. **Start:** with at least 3 players, the organizer presses **Start**. The round-robin schedule is created and nobody else can join.
+4. **Play:** open the **Matches** tab and press *Open match* for one of your games. Your opponent's tab shows "⚡ *name* is waiting — join now". Agree a time in your own group chat and play live. Each match has its own code so other people can **Spectate**.
+5. **Results** are saved automatically when a game ends and the **Standings** update for everybody.
+6. **Coming back later:** reopen the site and choose the tournament under *My tournaments*, or open your personal link. On a new device the link is all you need.
 
-> **Role claiming** uses `localStorage` keyed by fixture ID so claims persist across page refreshes. Closing a player tab releases the claim so they can rejoin.
+**Things worth knowing**
+- A game that is under way can be resumed after closing the browser. The clocks run in real time (the time you are away counts), so finish a game you start. If a player's time runs out while nobody is online, the game is settled as a loss on time the next time anyone opens the tournament.
+- If someone doesn't show up, the organizer can set the result. If someone drops out, the organizer can withdraw them.
+- Your personal link is like a password: anyone who has it can play as you. If you lose it, the organizer can issue a new one (the old one stops working).
+- **Security note:** there is no server, so personal links are about convenience ("log me back in as me"), not strong security. Only a hash of your token is stored online. Someone determined, with access to the database, could still tamper with data. Real accounts (Firebase Authentication) plus database rules can close that gap later.
 
 ---
 

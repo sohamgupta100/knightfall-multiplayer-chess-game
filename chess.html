@@ -245,6 +245,16 @@ canvas{display:block;touch-action:none;border-radius:8px;box-shadow:0 0 0 1px #2
 .rv-progress{width:220px;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
 #rv-progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#00b8d4);transition:width .2s}
 .engine-dot.error{background:var(--red)}
+.my-t-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.my-t-row:last-child{border-bottom:none}
+.my-t-name{font-weight:600;font-size:.95rem}
+.my-t-sub{font-size:.75rem;color:var(--text3);margin-top:3px}
+.pl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.pl-row:last-child{border-bottom:none}
+.pl-name{font-weight:600;font-size:.92rem}
+.pl-actions{display:flex;gap:6px;flex-wrap:wrap}
+.link-box{display:flex;gap:8px;align-items:center}
+.link-box input{font-family:'JetBrains Mono',monospace;font-size:.72rem}
 </style>
 </head>
 <body>
@@ -263,11 +273,11 @@ canvas{display:block;touch-action:none;border-radius:8px;box-shadow:0 0 0 1px #2
       <p>Face off against a friend, on one device or on two separate devices. Classic head-to-head chess with full move history.</p>
       <div class="mode-tag"><span class="badge badge-cyan">2 Players</span></div>
     </div>
-    <div class="mode-card" onclick="showScreen('screen-tournament-setup')">
+    <div class="mode-card" onclick="openTournamentMenu()">
       <div class="mode-icon">&#127942;</div>
       <h3>Tournament</h3>
-      <p>Round-robin championship. Generate fixtures, enter private match rooms, and climb the live leaderboard.</p>
-      <div class="mode-tag"><span class="badge badge-amber">3&#8211;8 Players</span></div>
+      <p>Round-robin championship for friends. Join with a code and a personal link, play at your own pace over days, and pick up where you left off.</p>
+      <div class="mode-tag"><span class="badge badge-amber">3&#8211;16 Players</span></div>
     </div>
     <div class="mode-card" onclick="openSpectate('screen-home')">
       <div class="mode-icon">&#128065;&#65039;</div>
@@ -454,34 +464,74 @@ canvas{display:block;touch-action:none;border-radius:8px;box-shadow:0 0 0 1px #2
   </div>
 </div>
 
-<!-- ===== TOURNAMENT SETUP ===== -->
-<div id="screen-tournament-setup" class="screen">
+<!-- ===== TOURNAMENT MENU ===== -->
+<div id="screen-tournament-menu" class="screen">
   <div class="screen-nav">
     <button class="btn btn-ghost btn-sm btn-icon" onclick="showScreen('screen-home')">&larr;</button>
-    <span class="nav-title">Tournament Setup</span>
+    <span class="nav-title">Tournaments</span>
   </div>
-  <div class="screen-body" style="display:flex;flex-direction:column;align-items:center">
+  <div class="screen-body">
+    <div class="mode-grid" style="margin:0 auto 24px">
+      <div class="mode-card" onclick="openTournamentCreate()">
+        <div class="mode-icon">&#10133;</div>
+        <h3>Create tournament</h3>
+        <p>Pick a time control, share the code, and start once everyone has joined.</p>
+      </div>
+      <div class="mode-card" onclick="openTournamentJoin()">
+        <div class="mode-icon">&#128273;</div>
+        <h3>Join with a code</h3>
+        <p>Got a tournament code from the organizer? Enter it and your name to take a seat.</p>
+      </div>
+    </div>
+    <div class="card" style="max-width:760px;margin:0 auto">
+      <div class="label" style="margin-bottom:6px">My tournaments on this device</div>
+      <div id="my-tournaments"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOURNAMENT: CREATE ===== -->
+<div id="screen-tournament-create" class="screen">
+  <div class="screen-nav">
+    <button class="btn btn-ghost btn-sm btn-icon" onclick="openTournamentMenu()">&larr;</button>
+    <span class="nav-title">Create a Tournament</span>
+  </div>
+  <div class="screen-body" style="display:flex;justify-content:center">
     <div class="card" style="max-width:560px;width:100%">
-      <h2 class="display" style="font-size:1.4rem;margin-bottom:4px">Create Tournament</h2>
-      <p style="color:var(--text2);font-size:.85rem;margin-bottom:24px">Set the number of players and their names. A round-robin schedule is generated automatically &#8212; every player faces every other player once. Each match opens in its own tab so players can join from different devices.</p>
-      <div style="margin-bottom:20px">
-        <div class="label" style="margin-bottom:6px">Number of Players (3&#8211;8)</div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input type="number" id="player-count" min="3" max="8" value="4" style="width:100px"/>
-          <button class="btn btn-outline btn-sm" onclick="buildNameFields()">Set &rarr;</button>
-        </div>
+      <h2 class="display" style="font-size:1.4rem;margin-bottom:4px">New tournament</h2>
+      <p style="color:var(--text2);font-size:.85rem;margin-bottom:22px">Everyone plays everyone once (round-robin). Matches are played live, whenever the two players agree on a time. The tournament is saved online, so you can close the browser and come back any time.</p>
+      <div class="label" style="margin-bottom:6px">Tournament name</div>
+      <input type="text" id="tc-name" maxlength="30" value="KnightFall Championship" autocomplete="off"/>
+      <div class="label" style="margin:16px 0 6px">Your name</div>
+      <input type="text" id="tc-host" maxlength="20" placeholder="Enter your name" autocomplete="off"/>
+      <div class="label" style="margin:18px 0 10px">&#9201; Time Control</div>
+      <div class="tc-grid" id="tourn-tc-grid"></div>
+      <div style="margin:6px 0 4px">
+        <div class="label" style="margin-bottom:10px">&#9878; Game Mode</div>
+        <div class="seg" id="mode-tourn"></div>
+        <div class="seg-help" id="mode-tourn-help"></div>
       </div>
-      <div id="name-fields" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px"></div>
-      <div>
-        <div class="label" style="margin-bottom:10px">&#9201; Time Control</div>
-        <div class="tc-grid" id="tourn-tc-grid"></div>
-      </div>
-      <div style="margin:6px 0 14px">
-          <div class="label" style="margin-bottom:10px">&#9878; Game Mode</div>
-          <div class="seg" id="mode-tourn"></div>
-          <div class="seg-help" id="mode-tourn-help"></div>
-        </div>
-        <button class="btn btn-amber" style="width:100%;margin-top:4px" id="start-tournament-btn" onclick="startTournament()" disabled>&#127942; Generate Tournament</button>
+      <div id="tc-error" class="inline-msg" role="alert"></div>
+      <button id="tc-btn" class="btn btn-amber" style="width:100%;margin-top:18px" onclick="createTournament()">&#127942; Create Tournament</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOURNAMENT: JOIN ===== -->
+<div id="screen-tournament-join" class="screen">
+  <div class="screen-nav">
+    <button class="btn btn-ghost btn-sm btn-icon" onclick="openTournamentMenu()">&larr;</button>
+    <span class="nav-title">Join a Tournament</span>
+  </div>
+  <div class="screen-body" style="display:flex;justify-content:center">
+    <div class="card" style="max-width:480px;width:100%">
+      <h2 class="display" style="font-size:1.4rem;margin-bottom:4px">Enter the tournament code</h2>
+      <p style="color:var(--text2);font-size:.85rem;margin-bottom:22px">Ask the organizer for the 8-digit code. After you join you get a <strong>personal link</strong> that brings you back to your seat from any device.</p>
+      <input type="text" id="tj-code" class="code-input" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="12345678" oninput="onTjInput()" onkeydown="if(event.key==='Enter'){joinTournament()}"/>
+      <div class="label" style="margin:16px 0 6px">Your name</div>
+      <input type="text" id="tj-name" maxlength="20" placeholder="Enter your name" autocomplete="off" oninput="onTjInput()" onkeydown="if(event.key==='Enter'){joinTournament()}"/>
+      <div id="tj-error" class="inline-msg" role="alert"></div>
+      <button id="tj-btn" class="btn btn-cyan" style="width:100%;margin-top:18px" disabled onclick="joinTournament()">Join Tournament</button>
     </div>
   </div>
 </div>
@@ -489,18 +539,20 @@ canvas{display:block;touch-action:none;border-radius:8px;box-shadow:0 0 0 1px #2
 <!-- ===== TOURNAMENT HUB ===== -->
 <div id="screen-tournament-hub" class="screen">
   <div class="screen-nav">
-    <button class="btn btn-ghost btn-sm btn-icon" onclick="confirmExitTournament()">&larr;</button>
+    <button class="btn btn-ghost btn-sm btn-icon" onclick="leaveTournamentHub()">&larr;</button>
     <span class="nav-title" id="hub-title">Tournament</span>
     <span id="hub-badge" class="badge badge-cyan" style="margin-left:auto"></span>
-    <button class="btn btn-ghost btn-sm" onclick="confirmExitTournament()">Exit</button>
+    <button class="btn btn-ghost btn-sm" onclick="leaveTournamentHub()">Exit</button>
   </div>
   <div class="screen-body">
     <div class="t-tabs">
-      <button class="t-tab active" onclick="switchTab('fixtures')">Fixtures</button>
-      <button class="t-tab" onclick="switchTab('leaderboard')">Leaderboard</button>
+      <button class="t-tab active" onclick="switchTab('fixtures')">Matches</button>
+      <button class="t-tab" onclick="switchTab('leaderboard')">Standings</button>
+      <button class="t-tab" onclick="switchTab('players')">Players</button>
     </div>
     <div class="t-panel active" id="tab-fixtures"><div id="fixtures-container"></div></div>
     <div class="t-panel" id="tab-leaderboard"><div id="leaderboard-container"></div></div>
+    <div class="t-panel" id="tab-players"><div id="players-container"></div></div>
   </div>
 </div>
 
@@ -758,10 +810,6 @@ function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
-function switchTab(name){
-  document.querySelectorAll('.t-tab').forEach((t,i)=>t.classList.toggle('active',i===(name==='fixtures'?0:1)));
-  ['tab-fixtures','tab-leaderboard'].forEach(id=>document.getElementById(id).classList.toggle('active',id==='tab-'+name));
-}
 function showModal(icon,title,body,actions){
   document.getElementById('modal-icon').textContent=icon;
   document.getElementById('modal-title').textContent=title;
@@ -851,6 +899,8 @@ const TIME_CONTROLS=[
   {label:'5 min',   name:'Blitz',     base:300,  inc:0},
   {label:'5+3',     name:'Blitz',     base:300,  inc:3},
   {label:'10 min',  name:'Rapid',     base:600,  inc:0},
+  {label:'10+5',    name:'Rapid',     base:600,  inc:5},
+  {label:'15 min',  name:'Rapid',     base:900,  inc:0},
   {label:'15+10',   name:'Rapid',     base:900,  inc:10},
   {label:'30 min',  name:'Classical', base:1800, inc:0},
   {label:'60 min',  name:'Classical', base:3600, inc:0},
@@ -1001,10 +1051,8 @@ function buildResultActions(result, fromRemote, reason){
   updateRematchUI();
   // Write result to Firebase (room tabs) or record locally (same-device tournament)
   if(roomParams){
-    if(!fromRemote) resultRef(roomParams.fixtureId).set({value: result, reason: reason || ''});
-    // The tournament hub's Firebase listener (openMatchRoom) picks this up automatically
-  } else if(currentMatch&&tournament){
-    recordMatchResult(result, currentMatch.fixtureId);
+    if(!fromRemote && myRole !== 'spectator') resultRef(roomParams.fixtureId).set({value: result, reason: reason || ''});
+    recordTournamentResult(result, reason);           // no-op unless this is a tournament match
   }
   const actions=[];
   actions.push({label:'\u{1F4CA} Game Review', cls:'btn-cyan', fn:()=>{ openReview(); }});
@@ -1025,14 +1073,16 @@ function buildResultActions(result, fromRemote, reason){
     actions.push({label:'Leave Room', cls:'btn-ghost', fn:()=>{closeModal();leaveOnlineDuel();}});
     return actions;
   }
+  if(roomParams && roomParams.tournament){
+    actions.push({label:'Back to Tournament', cls:'btn-ghost', fn:()=>{closeModal();leaveTournamentMatch();}});
+    return actions;
+  }
   actions.push({label:'Play Again', cls:'btn-ghost', fn:()=>{closeModal();resetCurrentGame();}});
   if(roomParams){
     actions.push({label:'Close Room', cls:'btn-ghost', fn:()=>{
       detachAllListeners();
       window.close();
     }});
-  } else if(tournament){
-    actions.push({label:'Tournament Hub', cls:'btn-ghost', fn:()=>{closeModal();showScreen('screen-tournament-hub');renderTournamentHub();}});
   } else {
     actions.push({label:'Home', cls:'btn-ghost', fn:()=>{closeModal();showScreen('screen-home');}});
   }
@@ -1426,19 +1476,6 @@ function resultRef(fixtureId){ return db.ref('rooms/' + fixtureId + '/result'); 
 let tournament  = null;
 let currentMatch = null;
 
-function buildNameFields(){
-  const n = Math.min(8, Math.max(3, parseInt(document.getElementById('player-count').value)||4));
-  document.getElementById('player-count').value = n;
-  const div = document.getElementById('name-fields'); div.innerHTML = '';
-  for(let i=0;i<n;i++){
-    const row = document.createElement('div');
-    row.innerHTML = `<div class="label" style="margin-bottom:5px">Player ${i+1}</div>
-      <input type="text" class="pname-input" placeholder="Name ${i+1}" maxlength="20" value="Player ${i+1}"/>`;
-    div.appendChild(row);
-  }
-  document.getElementById('start-tournament-btn').disabled = false;
-}
-
 function genRoundRobin(players){
   const ps=[...players]; if(ps.length%2===1) ps.push('BYE');
   const rounds=[]; const half=ps.length/2;
@@ -1453,72 +1490,7 @@ function genRoundRobin(players){
   return rounds;
 }
 
-function startTournament(){
-  const inputs = document.querySelectorAll('.pname-input');
-  const players = [...inputs].map((inp,i)=>(inp.value.trim()||`Player ${i+1}`));
-  const seen={};
-  const unique = players.map(n=>{ seen[n]=(seen[n]||0)+1; return seen[n]>1?n+' '+seen[n]:n; });
-  const rounds  = genRoundRobin(unique);
-  const fixtures = rounds.flat().map((f,idx)=>({
-    id:idx, white:f.white, black:f.black, round:f.round,
-    status:'pending', result:null, wPts:0, bPts:0
-  }));
-  const scores={};
-  unique.forEach(p=>{ scores[p]={pts:0,w:0,d:0,l:0,played:0}; });
-  tournament = {players:unique, rounds, fixtures, scores, name:'KnightFall Championship', tc:selectedTC, mode:modeChoice.tourn};
-  document.getElementById('hub-title').textContent = tournament.name + ' \u2022 ' + MODE_INFO[tournament.mode].label;
-  renderTournamentHub();
-  showScreen('screen-tournament-hub');
-}
-
 /* Open match room in a new tab — fixture data encoded in URL hash */
-function openMatchRoom(fixtureId){
-  const f = tournament.fixtures[fixtureId];
-  f.status = 'live';
-
-  // The room is created ONCE. (Re-opening it used to wipe a game in progress.) Every match gets its own
-  // 8-digit code, so two tournaments never share a room and anybody can spectate a match by its code.
-  if(!f.roomId){
-    f.code = genRoomCode();
-    f.roomId = 't_' + f.code;
-    const tc = tournament.tc || selectedTC;
-    roomRef(f.roomId).set({
-      white:   f.white,
-      black:   f.black,
-      round:   f.round,
-      tc:      JSON.stringify(tc),
-      mode:    tournament.mode,
-      roles:   { white: false, black: false },
-      game:    { fen: 'start', lastMoveFrom: '', lastMoveTo: '', history: '' },
-      draw:    { offeredBy: '' },
-      result:  { value: '' },
-      ts:      firebase.database.ServerValue.TIMESTAMP,
-    });
-    // The room tab writes the result to Firebase; this listener updates the standings
-    const roomId = f.roomId;
-    resultRef(roomId).on('value', snap => {
-      const val = snap.val();
-      if(val && val.value && val.value !== ''){
-        resultRef(roomId).off();
-        recordMatchResult(val.value, fixtureId);
-        renderTournamentHub();
-      }
-    });
-  }
-  renderFixtures();
-  window.open(window.location.href.split('#')[0] + '#room=' + f.roomId, '_blank');
-}
-function spectateFixture(fixtureId){
-  const f = tournament.fixtures[fixtureId];
-  if(!f || !f.roomId){ showToast('This match has not been opened yet.', true); return; }
-  window.open(window.location.href.split('#')[0] + '#room=' + f.roomId + '&spectate=1', '_blank');
-}
-function copyText(text){
-  const done = ok => showToast(ok ? 'Copied ' + text : 'Press Ctrl+C to copy ' + text);
-  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
-  else done(false);
-}
-
 /* ─── ROLE SELECTION (Firebase-backed) ──────────────────────────
    When a room URL (#room=<fixtureId>) is opened, we read roles
    from Firebase. If both are taken → auto spectator.
@@ -1540,8 +1512,11 @@ function checkRoomHash(){
   const parts = hash.slice(6).split('&');
   const roomId = parts[0];
   const spectate = parts.indexOf('spectate=1') >= 0;
+  const q = {};
+  parts.slice(1).forEach(p => { const i = p.indexOf('='); if(i > 0) q[p.slice(0, i)] = p.slice(i + 1); });
   if(!/^[A-Za-z0-9_]{1,40}$/.test(roomId)) return;
-  // Load room data from Firebase
+  if(/^\d{8}$/.test(q.t || '') && /^f\d{1,3}$/.test(q.f || '')){ openTournamentMatch(roomId, q.t, q.f, spectate); return; }
+  // Older-style room link: ask who you are (or go straight to the board as a spectator)
   roomRef(roomId).once('value', snap => {
     const data = snap.val();
     if(!data){ alert('Room not found. Ask the tournament host to re-open it.'); return; }
@@ -1553,7 +1528,7 @@ function checkRoomHash(){
       tc:     data.tc ? JSON.parse(data.tc) : null,
       mode:   data.mode,
     };
-    if(spectate){ joinAs('spectator'); return; }              // link made by the hub's Spectate button
+    if(spectate){ joinAs('spectator'); return; }
     showRoleScreen(data.roles || {white:false, black:false});
   });
 }
@@ -1689,7 +1664,7 @@ function attachFirebaseGameSync(){
       document.getElementById('btn-draw').textContent = '\u00BD Draw';
     }
     if(game.history().length === 0) resetClocksToRoomTC();                 // a take-back to the very start rewinds the clocks
-    if(myRole === 'spectator') syncSpectatorClocks(data);                  // spectators use the clock values the players recorded
+    if(myRole === 'spectator' || (prevLen === 0 && newLen > 0)) syncSpectatorClocks(data);   // spectators, and players opening a game already under way, use the recorded clocks
     if(!game.game_over() && game.history().length > 0) startClocks();      // starts our clock after the first move; no-op if untimed/running
     renderClocks();
     render();
@@ -1762,90 +1737,6 @@ function writeMoveToFirebase(){
     clockB:        clockBlack === null ? -1 : clockBlack,
     ts:            firebase.database.ServerValue.TIMESTAMP,
   }).then(() => { _suppressFbWrite = false; }, () => { _suppressFbWrite = false; });
-}
-
-function renderTournamentHub(){ updateHubBadge(); renderFixtures(); renderLeaderboard(); }
-function updateHubBadge(){
-  const done  = tournament.fixtures.filter(f=>f.status==='done').length;
-  document.getElementById('hub-badge').textContent = done+'/'+tournament.fixtures.length+' Played';
-}
-
-function renderFixtures(){
-  const con = document.getElementById('fixtures-container');
-  const byRound = {};
-  tournament.fixtures.forEach(f=>{ if(!byRound[f.round]) byRound[f.round]=[]; byRound[f.round].push(f); });
-  const totalRounds = Math.max(...Object.keys(byRound).map(Number));
-  let html='';
-  for(let r=1;r<=totalRounds;r++){
-    const matches = byRound[r]||[];
-    html += `<div class="round-hd">Round ${r}</div><div class="fix-grid">`;
-    matches.forEach(f=>{
-      const cls = f.status==='done'?'done':f.status==='live'?'live':'';
-      const wCls = f.result==='white'?'winner':'', bCls = f.result==='black'?'winner':'';
-      const statusBadge = f.status==='done'
-        ? `<span class="badge badge-green" style="font-size:.6rem">Done</span>`
-        : f.status==='live'
-        ? `<span class="badge badge-cyan" style="font-size:.6rem">Live</span>`
-        : `<span class="badge" style="background:var(--surface2);color:var(--text3);border:1px solid var(--border);font-size:.6rem">Pending</span>`;
-      const scoreHtml = f.status==='done'
-        ? `<div class="fix-match"><span class="fix-player ${wCls}">${f.white}</span><span class="fix-score">${f.result==='white'?'1':f.result==='draw'?'&frac12;':'0'}</span><span style="color:var(--text3);font-size:.75rem">&ndash;</span><span class="fix-score">${f.result==='black'?'1':f.result==='draw'?'&frac12;':'0'}</span><span class="fix-player ${bCls}" style="text-align:right">${f.black}</span></div>`
-        : `<div class="fix-match"><span class="fix-player">${f.white}</span><span style="color:var(--text3);font-size:.75rem;margin:0 4px">vs</span><span class="fix-player" style="text-align:right">${f.black}</span></div>`;
-      const btnHtml = f.status!=='done'
-        ? `<button class="btn btn-cyan btn-sm" style="width:100%;font-size:.8rem" onclick="openMatchRoom(${f.id})">
-            &#9654; ${f.status==='live'?'Rejoin Match Room':'Open Match Room'}
-           </button>` : '';
-      const codeHtml = f.roomId ? `<div class="mono" style="font-size:.7rem;color:var(--text3)">Match code <span style="color:var(--cyan);letter-spacing:.12em">${f.code.slice(0,4)} ${f.code.slice(4)}</span> &middot; <a href="#" style="color:var(--text2)" onclick="copyText('${f.code}');return false">copy</a></div>` : '';
-      const specHtml = f.status==='live' ? `<button class="btn btn-ghost btn-sm" style="width:100%;font-size:.8rem" onclick="spectateFixture(${f.id})">&#128065; Spectate</button>` : '';
-      html += `<div class="fix-card ${cls}" id="fix-${f.id}">
-        <div style="display:flex;align-items:center;justify-content:space-between">${statusBadge}<span class="mono" style="font-size:.68rem;color:var(--text3)">R${f.round}</span></div>
-        ${scoreHtml}${codeHtml}${btnHtml}${specHtml}
-      </div>`;
-    });
-    html += '</div>';
-  }
-  con.innerHTML = html;
-}
-
-function renderLeaderboard(){
-  const con = document.getElementById('leaderboard-container');
-  const sorted = tournament.players
-    .map(p=>({name:p,...tournament.scores[p]}))
-    .sort((a,b)=>b.pts-a.pts||b.w-a.w||a.name.localeCompare(b.name));
-  const donePct = Math.round(tournament.fixtures.filter(f=>f.status==='done').length/tournament.fixtures.length*100);
-  let html = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-    <h3 class="display" style="font-size:1.1rem">Standings</h3>
-    <span class="mono" style="font-size:.75rem;color:var(--text3)">${donePct}% complete</span>
-  </div>
-  <div class="lb-wrap"><table class="lb-table"><thead><tr>
-    <th>#</th><th>Player</th><th>Pts</th><th>W</th><th>D</th><th>L</th><th>Played</th>
-  </tr></thead><tbody>`;
-  sorted.forEach((p,i)=>{
-    const rankCls = i===0?'r1':i===1?'r2':i===2?'r3':'';
-    const medal   = i===0?'&#127947;':i===1?'&#129352;':i===2?'&#129353;':'';
-    html += `<tr><td><span class="lb-rank ${rankCls}">${medal||i+1}</span></td>
-      <td style="font-weight:500;color:var(--text)">${p.name}</td>
-      <td><span class="lb-pts">${p.pts}</span></td>
-      <td class="lb-stat">${p.w}</td><td class="lb-stat">${p.d}</td>
-      <td class="lb-stat">${p.l}</td><td class="lb-stat">${p.played}</td></tr>`;
-  });
-  html += '</tbody></table></div>';
-  if(tournament.fixtures.every(f=>f.status==='done')){
-    const c=sorted[0];
-    html += `<div style="margin-top:20px;background:var(--amber-dim);border:1px solid #ffb30055;border-radius:12px;padding:20px;text-align:center">
-      <div style="font-size:2rem;margin-bottom:8px">&#127942;</div>
-      <h3 class="display" style="font-size:1.2rem;color:var(--amber);margin-bottom:4px">Tournament Champion</h3>
-      <div style="font-size:1.4rem;font-weight:700;color:var(--text)">${c.name}</div>
-      <div class="mono" style="color:var(--text2);font-size:.85rem;margin-top:4px">${c.pts} points &middot; ${c.w}W ${c.d}D ${c.l}L</div>
-    </div>`;
-  }
-  con.innerHTML = html;
-}
-
-function confirmExitTournament(){
-  showConfirm('Exit Tournament?','Your tournament progress will be lost.',()=>{
-    tournament=null; currentMatch=null;
-    showScreen('screen-home');
-  });
 }
 
 /* ─── GAME LAUNCH & REFRESH ─────────────────────── */
@@ -2089,8 +1980,7 @@ function handleGameOver(){
   // Write result to Firebase (hub tab listener picks it up) or record locally
   if(roomParams){
     if(myRole !== 'spectator') resultRef(roomParams.fixtureId).set({value: result});
-  } else if(currentMatch&&tournament){
-    recordMatchResult(result, currentMatch.fixtureId);
+    recordTournamentResult(result, '');
   }
 
   const actions=[];
@@ -2116,28 +2006,18 @@ function handleGameOver(){
     showModal(icon,title,body,actions);
     return;
   }
+  if(roomParams && roomParams.tournament){
+    actions.push({label:'Back to Tournament', cls:'btn-ghost', fn:()=>{closeModal();leaveTournamentMatch();}});
+    showModal(icon,title,body,actions);
+    return;
+  }
   actions.push({label:'Play Again', cls:'btn-ghost', fn:()=>{closeModal();resetCurrentGame();}});
   if(roomParams){
     actions.push({label:'Close Room', cls:'btn-ghost', fn:()=>{window.close();}});
-  } else if(tournament){
-    actions.push({label:'Tournament Hub', cls:'btn-ghost', fn:()=>{closeModal();showScreen('screen-tournament-hub');renderTournamentHub();}});
   } else {
     actions.push({label:'Home', cls:'btn-ghost', fn:()=>{closeModal();showScreen('screen-home');}});
   }
   showModal(icon,title,body,actions);
-}
-
-function recordMatchResult(result,fixtureId){
-  if(!tournament)return;
-  const f=tournament.fixtures[fixtureId];
-  if(!f||f.status==='done')return;
-  f.status='done';f.result=result;
-  const sc=tournament.scores;
-  if(result==='white'){f.wPts=1;f.bPts=0;sc[f.white].pts+=1;sc[f.white].w+=1;sc[f.black].l+=1;}
-  else if(result==='black'){f.wPts=0;f.bPts=1;sc[f.black].pts+=1;sc[f.black].w+=1;sc[f.white].l+=1;}
-  else{f.wPts=0.5;f.bPts=0.5;sc[f.white].pts+=0.5;sc[f.white].d+=1;sc[f.black].pts+=0.5;sc[f.black].d+=1;}
-  sc[f.white].played+=1;sc[f.black].played+=1;
-  currentMatch=null;
 }
 
 function handleGameBack(){
@@ -2149,20 +2029,21 @@ function handleGameBack(){
                 () => leaveOnlineDuel());
     return;
   }
+  if(roomParams && roomParams.tournament){
+    const over = gameEnded || (game && game.game_over());
+    showConfirm('Leave the match?', over ? 'You will go back to the tournament.'
+                                          : 'You can come back to this game any time, but your clock keeps running while you are away.',
+                () => leaveTournamentMatch());
+    return;
+  }
   if(roomParams){
     detachAllListeners();
     window.close();
     return;
   }
-  if(tournament){
-    showConfirm('Leave Match Room?','The current game state will be lost.',()=>{
-      closeModal();showScreen('screen-tournament-hub');renderTournamentHub();
-    });
-  } else {
-    showConfirm('Leave Game?','Your current game will be lost.',()=>{
-      closeModal();showScreen('screen-home');
-    });
-  }
+  showConfirm('Leave Game?','Your current game will be lost.',()=>{
+    closeModal();showScreen('screen-home');
+  });
 }
 
 
@@ -3655,8 +3536,705 @@ function resetClocksToRoomTC(){
   try{ initClocks(); } finally { selectedTC = prev; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   PERSISTENT TOURNAMENTS
+   The whole tournament lives in Firebase (rooms/tour_<code>), so nothing depends on anybody's
+   browser staying open:
+     name, status ('lobby'|'running'), tc, mode, organizerId
+     players/<pid>  {name, th (SHA-256 of the player's secret token), joinedAt, withdrawn?}
+     fixtures/<fid> {round, whiteId, blackId, code, roomId ('t_<code>'), opened, openedBy, result:{value,reason}}
+   - Players join with the tournament code; the organizer starts it (round-robin is generated then).
+   - Identity = a personal link  #t=<code>&p=<token>. The token is stored on the device (localStorage) and only
+     its hash is stored online. NOTE: with no server this is "log me back in as me", not security: anyone who
+     can write to the database could still tamper. Firebase Authentication + rules would close that gap.
+   - Standings are always computed from the stored results.
+   - Each match is a normal room (rooms/t_<code>); clocks are "real time": they are rebuilt from the last
+     recorded move, so a player can close the browser and return to the game later.
+   - Results are written by the players' devices when a game ends. As a safety net, anyone with the hub
+     open settles finished/timed-out games nobody recorded (reconcileTournament) .
+═══════════════════════════════════════════════════════════════════ */
+const TOUR_MAX_PLAYERS = 16;
+const TOUR_STORE_KEY = 'kf_tournaments_v1';
+let tcur = null;                  // {code, token, th, pid, leaving}  the tournament this tab is looking at
+let tournamentWatch = null;       // {ref, cb}
+let tournamentRaw = null;
+let tReconcileTimer = null, tReconcileBusy = false;
+let tLastStatus = null;
+
+function tourRef(code){ return roomRef('tour_' + code); }
+function sanitizeText(s, max){
+  return String(s == null ? '' : s).replace(/[\u0000-\u001f<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/* SHA-256, so tokens are stored hashed even where crypto.subtle isn't available */
+function sha256Hex(str){
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const utf8 = unescape(encodeURIComponent(str));
+  const m = [];
+  for(let i = 0; i < utf8.length; i++) m.push(utf8.charCodeAt(i));
+  const bitLen = m.length * 8;
+  m.push(0x80);
+  while(m.length % 64 !== 56) m.push(0);
+  m.push(0, 0, 0, 0, (bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+  const w = new Array(64);
+  for(let off = 0; off < m.length; off += 64){
+    for(let i = 0; i < 16; i++) w[i] = (m[off+4*i] << 24) | (m[off+4*i+1] << 16) | (m[off+4*i+2] << 8) | m[off+4*i+3];
+    for(let i = 16; i < 64; i++){
+      const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let a = H[0], b = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for(let i = 0; i < 64; i++){
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & cc) ^ (b & cc);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = b; b = a; a = (t1 + t2) | 0;
+    }
+    H = [(H[0]+a)|0, (H[1]+b)|0, (H[2]+cc)|0, (H[3]+d)|0, (H[4]+e)|0, (H[5]+f)|0, (H[6]+g)|0, (H[7]+h)|0];
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+function newToken(){
+  const a = new Uint8Array(16);
+  if(window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+  else for(let i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+function newPlayerId(){ return 'p' + newToken().slice(0, 10); }
+
+/* tournaments remembered on this device */
+function tstoreLoad(){
+  try{
+    const v = JSON.parse(localStorage.getItem(TOUR_STORE_KEY));
+    return Array.isArray(v) ? v.filter(x => x && /^\d{8}$/.test(x.code) && /^[0-9a-f]{32}$/.test(x.token)) : [];
+  }catch(e){ return []; }
+}
+function tstoreSave(list){ try{ localStorage.setItem(TOUR_STORE_KEY, JSON.stringify(list)); }catch(e){} }
+function tstoreUpsert(entry){ tstoreSave([entry].concat(tstoreLoad().filter(x => x.code !== entry.code))); }
+function tstoreRemove(code){ tstoreSave(tstoreLoad().filter(x => x.code !== code)); }
+function tstoreFind(code){ return tstoreLoad().find(x => x.code === code) || null; }
+function personalLink(code, token){ return window.location.href.split('#')[0] + '#t=' + code + '&p=' + token; }
+
+function copyText(text, label){
+  const done = ok => showToast(ok ? 'Copied ' + (label || text) : 'Press Ctrl+C to copy ' + (label || text));
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+  else done(false);
+}
+function switchTab(name){
+  const names = ['fixtures', 'leaderboard', 'players'];
+  document.querySelectorAll('.t-tab').forEach((t, i) => t.classList.toggle('active', names[i] === name));
+  names.forEach(n => document.getElementById('tab-' + n).classList.toggle('active', n === name));
+}
+
+/* ── menu / create / join ─────────────────────────────────────── */
+function openTournamentMenu(){
+  renderMyTournaments();
+  showScreen('screen-tournament-menu');
+}
+function renderMyTournaments(){
+  const list = tstoreLoad();
+  const el = document.getElementById('my-tournaments');
+  if(!list.length){
+    el.innerHTML = '<div style="color:var(--text3);font-size:.85rem;padding:6px 0">Nothing here yet. Tournaments you create or join are remembered here, so you can come back to them.</div>';
+    return;
+  }
+  el.innerHTML = list.map(t =>
+    '<div class="my-t-row"><div><div class="my-t-name">' + escapeHtml(t.tname || 'Tournament') + '</div>' +
+    '<div class="my-t-sub">You are ' + escapeHtml(t.name) + ' &middot; code <span class="mono">' + t.code.slice(0, 4) + ' ' + t.code.slice(4) + '</span></div></div>' +
+    '<div style="display:flex;gap:8px"><button class="btn btn-cyan btn-sm" onclick="resumeTournament(\'' + t.code + '\')">Open</button>' +
+    '<button class="btn btn-ghost btn-sm" title="Remove from this device" onclick="forgetTournament(\'' + t.code + '\')">&times;</button></div></div>'
+  ).join('');
+}
+function forgetTournament(code){
+  showConfirm('Remove from this device?', 'This only forgets it on this device. The tournament itself is not deleted, and your personal link still brings you back.',
+    () => { tstoreRemove(code); renderMyTournaments(); });
+}
+function openTournamentCreate(){
+  const last = tstoreLoad()[0];
+  const host = document.getElementById('tc-host');
+  if(!host.value && last) host.value = last.name;
+  setInlineMsg('tc-error', '');
+  showScreen('screen-tournament-create');
+}
+async function createTournament(){
+  const tname = sanitizeText(document.getElementById('tc-name').value, 30) || 'KnightFall Championship';
+  const hostName = sanitizeName(document.getElementById('tc-host').value);
+  if(!hostName){ setInlineMsg('tc-error', 'Please enter your name.', true); return; }
+  const btn = document.getElementById('tc-btn');
+  btn.disabled = true; btn.textContent = 'Creating\u2026';
+  setInlineMsg('tc-error', '');
+  try{
+    await checkConnected(6000);
+    const token = newToken(), pid = newPlayerId(), th = sha256Hex(token);
+    let code = null;
+    for(let i = 0; i < 6 && !code; i++){
+      const cand = genRoomCode();
+      const tx = await withTimeout(tourRef(cand).transaction(cur => {
+        if(cur !== null) return;
+        return {name: tname, status: 'lobby', tc: JSON.stringify(selectedTC), mode: modeChoice.tourn, organizerId: pid,
+                createdAt: Date.now(), players: {[pid]: {name: hostName, th, joinedAt: Date.now()}}};
+      }), 10000);
+      if(tx.committed) code = cand;
+    }
+    if(!code) throw new Error('no free tournament code');
+    tstoreUpsert({code, token, name: hostName, tname});
+    enterTournament(code, token);
+  }catch(e){
+    console.error('createTournament failed', e);
+    setInlineMsg('tc-error', 'Could not create the tournament. Please check your internet connection and try again.', true);
+  }finally{
+    btn.disabled = false; btn.textContent = '\u{1F3C6} Create Tournament';
+  }
+}
+function onTjInputKeepMsg(){
+  const digits = document.getElementById('tj-code').value.replace(/\D/g, '');
+  document.getElementById('tj-btn').disabled = !(digits.length === 8 && sanitizeName(document.getElementById('tj-name').value));
+}
+function openTournamentJoin(){
+  document.getElementById('tj-code').value = '';
+  const last = tstoreLoad()[0];
+  document.getElementById('tj-name').value = last ? last.name : '';
+  onTjInput();
+  setInlineMsg('tj-error', '');
+  showScreen('screen-tournament-join');
+}
+function onTjInput(){
+  const inp = document.getElementById('tj-code');
+  const digits = inp.value.replace(/\D/g, '').slice(0, 8);
+  if(inp.value !== digits) inp.value = digits;
+  document.getElementById('tj-btn').disabled = !(digits.length === 8 && sanitizeName(document.getElementById('tj-name').value));
+  setInlineMsg('tj-error', '');
+}
+async function joinTournament(){
+  const code = document.getElementById('tj-code').value.replace(/\D/g, '');
+  const name = sanitizeName(document.getElementById('tj-name').value);
+  if(code.length !== 8){ setInlineMsg('tj-error', 'Please enter the full 8-digit tournament code.', true); return; }
+  if(!name){ setInlineMsg('tj-error', 'Please enter your name.', true); return; }
+  const existing = tstoreFind(code);
+  if(existing){ resumeTournament(code); return; }                          // already in it on this device
+  const btn = document.getElementById('tj-btn');
+  btn.disabled = true; btn.textContent = 'Joining\u2026';
+  setInlineMsg('tj-error', '');
+  const ref = tourRef(code);
+  let cb = null;
+  const cleanup = () => { if(cb){ ref.off('value', cb); cb = null; } };
+  try{
+    await checkConnected(6000);
+    // listen first so the transaction below sees the real tournament, not an empty value
+    const first = await withTimeout(new Promise(resolve => { let got = false; cb = snap => { if(!got){ got = true; resolve(snap); } }; ref.on('value', cb); }), 8000);
+    const data = first.val();
+    if(!data){ cleanup(); setInlineMsg('tj-error', 'This tournament does not exist. The code might be invalid \u2014 please check it and try again.', true); return; }
+    const token = newToken(), pid = newPlayerId(), th = sha256Hex(token);
+    const tx = await withTimeout(ref.transaction(cur => {
+      if(!cur || cur.status !== 'lobby') return;
+      const players = cur.players || {};
+      const ids = Object.keys(players);
+      if(ids.length >= TOUR_MAX_PLAYERS) return;
+      if(ids.some(id => String(players[id].name).toLowerCase() === name.toLowerCase())) return;
+      players[pid] = {name, th, joinedAt: Date.now()};
+      cur.players = players;
+      return cur;
+    }), 8000);
+    cleanup();
+    if(!tx.committed){
+      const now = tx.snapshot && tx.snapshot.val();
+      const ids = now && now.players ? Object.keys(now.players) : [];
+      setInlineMsg('tj-error',
+        !now ? 'This tournament does not exist. The code might be invalid \u2014 please check it and try again.'
+        : now.status !== 'lobby' ? 'This tournament has already started, so nobody new can join.'
+        : ids.length >= TOUR_MAX_PLAYERS ? 'This tournament is full (' + TOUR_MAX_PLAYERS + ' players).'
+        : 'That name is already taken in this tournament. Please choose another one.', true);
+      return;
+    }
+    tstoreUpsert({code, token, name, tname: data.name});
+    enterTournament(code, token);
+  }catch(e){
+    console.error('joinTournament failed', e);
+    cleanup();
+    setInlineMsg('tj-error', 'Error joining the tournament. Please try again!', true);
+  }finally{
+    btn.textContent = 'Join Tournament';
+    onTjInputKeepMsg();                                   // re-enable the button without wiping the message just shown
+  }
+}
+
+/* ── being "in" a tournament: live view of the stored data ────── */
+function resumeTournament(code){
+  const e = tstoreFind(code);
+  if(!e){ showToast('This tournament is no longer saved on this device.', true); renderMyTournaments(); return; }
+  enterTournament(code, e.token);
+}
+function enterTournament(code, token){
+  leaveTournamentWatch();
+  tcur = {code, token, th: sha256Hex(token), pid: null, leaving: false};
+  tournament = null; tournamentRaw = null; tLastStatus = null;
+  document.getElementById('hub-title').textContent = 'Tournament';
+  document.getElementById('hub-badge').textContent = '';
+  ['fixtures-container', 'leaderboard-container', 'players-container'].forEach(id => {
+    document.getElementById(id).innerHTML = '<div style="color:var(--text3);font-size:.85rem;padding:14px 0">Loading the tournament\u2026</div>';
+  });
+  showScreen('screen-tournament-hub');
+  const ref = tourRef(code);
+  tournamentWatch = {ref, cb: onTournamentSnapshot};
+  ref.on('value', onTournamentSnapshot);
+  tReconcileTimer = setInterval(reconcileTournament, 30000);
+  setTimeout(reconcileTournament, 1500);
+}
+function leaveTournamentWatch(){
+  if(tournamentWatch){ tournamentWatch.ref.off('value', tournamentWatch.cb); tournamentWatch = null; }
+  if(tReconcileTimer){ clearInterval(tReconcileTimer); tReconcileTimer = null; }
+}
+function leaveTournamentHub(){
+  leaveTournamentWatch();
+  tcur = null; tournament = null; tournamentRaw = null;
+  openTournamentMenu();
+}
+function onTournamentSnapshot(snap){
+  if(!tcur || tcur.leaving) return;
+  const data = snap.val();
+  if(!data){
+    showToast('This tournament no longer exists.', true);
+    tstoreRemove(tcur.code);
+    leaveTournamentHub();
+    return;
+  }
+  const players = data.players || {};
+  const pid = Object.keys(players).find(id => players[id].th === tcur.th);
+  if(!pid){
+    showToast('Your personal link is no longer valid for this tournament. Ask the organizer for a new one.', true);
+    leaveTournamentHub();
+    return;
+  }
+  tcur.pid = pid;
+  tournamentRaw = data;
+  const wasLobby = tLastStatus === 'lobby';
+  tournament = buildTournamentView(data, pid);
+  if(tLastStatus === null) switchTab(data.status === 'lobby' ? 'players' : 'fixtures');
+  else if(wasLobby && data.status === 'running'){ switchTab('fixtures'); showToast('The tournament has started! Open your matches in the Matches tab.'); }
+  tLastStatus = data.status;
+  renderTournamentHub();
+}
+function buildTournamentView(data, pid){
+  const pl = data.players || {};
+  const ids = Object.keys(pl).sort((a, b) => (pl[a].joinedAt || 0) - (pl[b].joinedAt || 0));
+  const nameOf = id => (pl[id] ? pl[id].name : '?');
+  const fx = data.fixtures || {};
+  const fixtures = Object.keys(fx).map(fid => {
+    const f = fx[fid];
+    const res = f.result && f.result.value ? f.result : null;
+    return {id: fid, round: f.round, whiteId: f.whiteId, blackId: f.blackId, white: nameOf(f.whiteId), black: nameOf(f.blackId),
+            code: f.code, roomId: f.roomId, opened: !!f.opened, openedBy: f.openedBy || null,
+            status: res ? 'done' : (f.opened ? 'live' : 'pending'), result: res ? res.value : null, reason: res ? (res.reason || '') : ''};
+  }).sort((a, b) => a.round - b.round || parseInt(a.id.slice(1), 10) - parseInt(b.id.slice(1), 10));
+  let tc = null; try{ tc = JSON.parse(data.tc); }catch(e){}
+  const view = {
+    code: tcur.code, name: data.name, status: data.status, tc, mode: data.mode === 'friendly' ? 'friendly' : 'competitive',
+    organizerId: data.organizerId, me: pid, isOrganizer: data.organizerId === pid,
+    playerIds: ids, players: ids.map(nameOf),
+    playerList: ids.map(id => ({id, name: pl[id].name, withdrawn: !!pl[id].withdrawn, organizer: id === data.organizerId, me: id === pid})),
+    fixtures
+  };
+  view.scores = computeScores(view.players, fixtures);
+  return view;
+}
+function computeScores(names, fixtures){
+  const sc = {};
+  names.forEach(n => { sc[n] = {pts: 0, w: 0, d: 0, l: 0, played: 0}; });
+  fixtures.forEach(f => {
+    if(f.status !== 'done') return;
+    const w = sc[f.white], b = sc[f.black];
+    if(!w || !b) return;
+    if(f.result === 'white'){ w.pts += 1; w.w++; b.l++; }
+    else if(f.result === 'black'){ b.pts += 1; b.w++; w.l++; }
+    else { w.pts += 0.5; b.pts += 0.5; w.d++; b.d++; }
+    w.played++; b.played++;
+  });
+  return sc;
+}
+
+/* ── rendering ────────────────────────────────────────────────── */
+function renderTournamentHub(){
+  if(!tournament) return;
+  document.getElementById('hub-title').textContent = tournament.name + ' \u2022 ' + MODE_INFO[tournament.mode].label;
+  updateHubBadge();
+  renderFixtures();
+  renderLeaderboard();
+  renderPlayersTab();
+}
+function updateHubBadge(){
+  const t = tournament, el = document.getElementById('hub-badge');
+  if(t.status === 'lobby') el.textContent = 'Lobby \u2022 ' + t.players.length + ' joined';
+  else el.textContent = t.fixtures.filter(f => f.status === 'done').length + '/' + t.fixtures.length + ' played';
+}
+const RESULT_REASON = {time: 'on time', left: 'forfeit', abandon: 'forfeit', organizer: 'set by organizer', withdrawn: 'withdrawn'};
+function renderFixtures(){
+  const con = document.getElementById('fixtures-container'), t = tournament;
+  if(t.status === 'lobby'){
+    con.innerHTML = '<div class="card" style="text-align:center;color:var(--text2);font-size:.9rem;line-height:1.6">Matches appear here once the organizer starts the tournament.<br/>Open the <strong>Players</strong> tab to share the code.</div>';
+    return;
+  }
+  const byRound = {};
+  t.fixtures.forEach(f => { (byRound[f.round] = byRound[f.round] || []).push(f); });
+  let html = '';
+  Object.keys(byRound).map(Number).sort((a, b) => a - b).forEach(r => {
+    html += '<div class="round-hd">Round ' + r + '</div><div class="fix-grid">';
+    byRound[r].forEach(f => {
+      const mine = f.whiteId === t.me || f.blackId === t.me;
+      const cls = f.status === 'done' ? 'done' : f.status === 'live' ? 'live' : '';
+      const wCls = f.result === 'white' ? 'winner' : '', bCls = f.result === 'black' ? 'winner' : '';
+      const badge = f.status === 'done' ? '<span class="badge badge-green" style="font-size:.6rem">Done</span>'
+        : f.status === 'live' ? '<span class="badge badge-cyan" style="font-size:.6rem">Live</span>'
+        : '<span class="badge" style="background:var(--surface2);color:var(--text3);border:1px solid var(--border);font-size:.6rem">Pending</span>';
+      const w = escapeHtml(f.white) + (f.whiteId === t.me ? ' <span style="color:var(--cyan);font-size:.7rem">(you)</span>' : '');
+      const b = escapeHtml(f.black) + (f.blackId === t.me ? ' <span style="color:var(--cyan);font-size:.7rem">(you)</span>' : '');
+      const reason = f.status === 'done' && RESULT_REASON[f.reason] ? '<div class="mono" style="font-size:.68rem;color:var(--text3)">' + RESULT_REASON[f.reason] + '</div>' : '';
+      const score = f.status === 'done'
+        ? '<div class="fix-match"><span class="fix-player ' + wCls + '">' + w + '</span><span class="fix-score">' + (f.result === 'white' ? '1' : f.result === 'draw' ? '&frac12;' : '0') + '</span><span style="color:var(--text3);font-size:.75rem">&ndash;</span><span class="fix-score">' + (f.result === 'black' ? '1' : f.result === 'draw' ? '&frac12;' : '0') + '</span><span class="fix-player ' + bCls + '" style="text-align:right">' + b + '</span></div>' + reason
+        : '<div class="fix-match"><span class="fix-player">' + w + '</span><span style="color:var(--text3);font-size:.75rem;margin:0 4px">vs</span><span class="fix-player" style="text-align:right">' + b + '</span></div>';
+      const codeHtml = f.opened ? '<div class="mono" style="font-size:.7rem;color:var(--text3)">Match code <span style="color:var(--cyan);letter-spacing:.12em">' + f.code.slice(0, 4) + ' ' + f.code.slice(4) + '</span> &middot; <a href="#" style="color:var(--text2)" onclick="copyText(\'' + f.code + '\');return false">copy</a></div>' : '';
+      let btns = '';
+      if(f.status !== 'done' && mine){
+        const opp = escapeHtml(f.whiteId === t.me ? f.black : f.white);
+        const label = f.opened ? (f.openedBy && f.openedBy !== t.me ? '\u26A1 ' + opp + ' is waiting \u2014 join now' : 'Resume match') : 'Open match &amp; wait for ' + opp;
+        btns += '<button class="btn btn-cyan btn-sm" style="width:100%;font-size:.8rem" onclick="openMatch(\'' + f.id + '\')">&#9654; ' + label + '</button>';
+      }
+      if(f.status !== 'done' && f.opened) btns += '<button class="btn btn-ghost btn-sm" style="width:100%;font-size:.8rem" onclick="spectateFixture(\'' + f.id + '\')">&#128065; Spectate</button>';
+      if(f.status !== 'done' && t.isOrganizer) btns += '<button class="btn btn-ghost btn-sm" style="width:100%;font-size:.75rem" onclick="organizerSetResult(\'' + f.id + '\')">Set result (organizer)</button>';
+      html += '<div class="fix-card ' + cls + '" id="fix-' + f.id + '"><div style="display:flex;align-items:center;justify-content:space-between">' + badge + '<span class="mono" style="font-size:.68rem;color:var(--text3)">R' + f.round + '</span></div>' + score + codeHtml + btns + '</div>';
+    });
+    html += '</div>';
+  });
+  con.innerHTML = html;
+}
+function renderLeaderboard(){
+  const con = document.getElementById('leaderboard-container'), t = tournament;
+  if(t.status === 'lobby'){
+    con.innerHTML = '<div class="card" style="text-align:center;color:var(--text2);font-size:.9rem">Standings appear once the tournament starts.</div>';
+    return;
+  }
+  const withdrawn = new Set(t.playerList.filter(p => p.withdrawn).map(p => p.name));
+  const sorted = t.players.map(n => Object.assign({name: n}, t.scores[n])).sort((a, b) => b.pts - a.pts || b.w - a.w || a.name.localeCompare(b.name));
+  const done = t.fixtures.filter(f => f.status === 'done').length, total = t.fixtures.length;
+  let html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 class="display" style="font-size:1.1rem">Standings</h3><span class="mono" style="font-size:.75rem;color:var(--text3)">' + (total ? Math.round(done / total * 100) : 0) + '% complete</span></div>' +
+    '<div class="lb-wrap"><table class="lb-table"><thead><tr><th>#</th><th>Player</th><th>Pts</th><th>W</th><th>D</th><th>L</th><th>Played</th></tr></thead><tbody>';
+  sorted.forEach((p, i) => {
+    const rankCls = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : '';
+    const medal = i === 0 ? '&#127947;' : i === 1 ? '&#129352;' : i === 2 ? '&#129353;' : '';
+    html += '<tr><td><span class="lb-rank ' + rankCls + '">' + (medal || (i + 1)) + '</span></td><td style="font-weight:500;color:var(--text)">' + escapeHtml(p.name) + (withdrawn.has(p.name) ? ' <span style="color:var(--text3);font-size:.72rem">(withdrawn)</span>' : '') + '</td><td><span class="lb-pts">' + p.pts + '</span></td><td class="lb-stat">' + p.w + '</td><td class="lb-stat">' + p.d + '</td><td class="lb-stat">' + p.l + '</td><td class="lb-stat">' + p.played + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  if(total > 0 && done === total){
+    const c0 = sorted[0];
+    html += '<div style="margin-top:20px;background:var(--amber-dim);border:1px solid #ffb30055;border-radius:12px;padding:20px;text-align:center"><div style="font-size:2rem;margin-bottom:8px">&#127942;</div><h3 class="display" style="font-size:1.2rem;color:var(--amber);margin-bottom:4px">Tournament Champion</h3><div style="font-size:1.4rem;font-weight:700;color:var(--text)">' + escapeHtml(c0.name) + '</div><div class="mono" style="color:var(--text2);font-size:.85rem;margin-top:4px">' + c0.pts + ' points &middot; ' + c0.w + 'W ' + c0.d + 'D ' + c0.l + 'L</div></div>';
+  }
+  con.innerHTML = html;
+}
+function renderPlayersTab(){
+  const t = tournament, con = document.getElementById('players-container');
+  const link = personalLink(t.code, tcur.token);
+  const tcTxt = t.tc ? t.tc.label + ' (' + t.tc.name + ')' : '';
+  let html = '<div class="card" style="margin-bottom:14px"><div class="label" style="margin-bottom:8px">Tournament code</div>' +
+    '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="room-code" style="font-size:2rem">' + t.code.slice(0, 4) + ' ' + t.code.slice(4) + '</span>' +
+    '<button class="btn btn-outline btn-sm" onclick="copyText(\'' + t.code + '\')">Copy code</button></div>' +
+    '<p style="color:var(--text2);font-size:.82rem;margin-top:10px;line-height:1.5">' + (t.status === 'lobby' ? 'Share this code. People join under <strong>Tournament &rarr; Join with a code</strong>.' : 'The tournament is running; nobody new can join.') + '</p>' +
+    '<div class="mono" style="font-size:.72rem;color:var(--text3);margin-top:6px">' + escapeHtml(tcTxt) + ' &middot; ' + MODE_INFO[t.mode].label + ' mode</div></div>';
+  html += '<div class="card" style="margin-bottom:14px"><div class="label" style="margin-bottom:8px">Your personal link</div>' +
+    '<p style="color:var(--text2);font-size:.82rem;margin-bottom:10px;line-height:1.5">Open this link on any device to come back as <strong>' + escapeHtml(t.playerList.find(p => p.me).name) + '</strong>. Keep it private: anyone with it can play as you.</p>' +
+    '<div class="link-box"><input type="text" id="my-link-input" readonly value="' + escapeHtml(link) + '" onclick="this.select()"/><button class="btn btn-cyan btn-sm" onclick="copyText(document.getElementById(\'my-link-input\').value, \'your personal link\')">Copy</button></div></div>';
+  html += '<div class="card"><div class="label" style="margin-bottom:6px">Players (' + t.players.length + (t.status === 'lobby' ? ' of ' + TOUR_MAX_PLAYERS : '') + ')</div>';
+  t.playerList.forEach(p => {
+    let acts = '';
+    if(t.isOrganizer && !p.me) acts += '<button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="reissueLink(\'' + p.id + '\')">New link</button>';
+    if(t.isOrganizer && t.status === 'running' && !p.withdrawn && !p.me) acts += '<button class="btn btn-red btn-sm" style="font-size:.72rem" onclick="withdrawPlayer(\'' + p.id + '\')">Withdraw</button>';
+    html += '<div class="pl-row"><div><span class="pl-name">' + escapeHtml(p.name) + '</span>' +
+      (p.organizer ? ' <span class="badge badge-amber" style="font-size:.6rem">Organizer</span>' : '') +
+      (p.me ? ' <span class="badge badge-cyan" style="font-size:.6rem">You</span>' : '') +
+      (p.withdrawn ? ' <span class="badge badge-red" style="font-size:.6rem">Withdrawn</span>' : '') + '</div><div class="pl-actions">' + acts + '</div></div>';
+  });
+  html += '</div>';
+  if(t.status === 'lobby'){
+    if(t.isOrganizer){
+      html += '<button class="btn btn-amber" style="width:100%;margin-top:14px" ' + (t.players.length < 3 ? 'disabled' : '') + ' onclick="startTournamentNow()">&#127942; Start tournament (' + t.players.length + ' players)</button>' +
+        (t.players.length < 3 ? '<div style="text-align:center;color:var(--text3);font-size:.78rem;margin-top:8px">You need at least 3 players to start.</div>' : '');
+    } else {
+      html += '<div style="text-align:center;color:var(--text2);font-size:.85rem;margin-top:14px">Waiting for the organizer to start the tournament&hellip;</div>' +
+        '<button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="leaveLobby()">Leave tournament</button>';
+    }
+  }
+  if(t.isOrganizer) html += '<button class="btn btn-red btn-sm" style="width:100%;margin-top:14px" onclick="deleteTournament()">Delete tournament</button>';
+  con.innerHTML = html;
+}
+
+/* ── organizer / lobby actions ────────────────────────────────── */
+function startTournamentNow(){
+  const t = tournament;
+  if(!t || !t.isOrganizer || t.status !== 'lobby') return;
+  if(t.players.length < 3){ showToast('You need at least 3 players to start.', true); return; }
+  showConfirm('Start the tournament?', 'Nobody else can join after it starts. Every player plays every other player once.', async () => {
+    try{
+      const tx = await withTimeout(tourRef(t.code).transaction(cur => {
+        if(!cur || cur.status !== 'lobby') return;
+        const pl = cur.players || {};
+        const ids = Object.keys(pl).sort((a, b) => (pl[a].joinedAt || 0) - (pl[b].joinedAt || 0));
+        if(ids.length < 3) return;
+        const fixtures = {};
+        let n = 0;
+        genRoundRobin(ids).forEach(round => round.forEach(m => {
+          const code = genRoomCode();                    // every match gets its own code (used for the room and for spectating)
+          fixtures['f' + (n++)] = {round: m.round, whiteId: m.white, blackId: m.black, code, roomId: 't_' + code};
+        }));
+        cur.fixtures = fixtures; cur.status = 'running'; cur.startedAt = Date.now();
+        return cur;
+      }), 10000);
+      if(!tx.committed) showToast('The tournament could not be started. Check the player count and try again.', true);
+    }catch(e){ console.error(e); showToast('Could not start the tournament. Please try again.', true); }
+  });
+}
+function leaveLobby(){
+  const t = tournament;
+  if(!t || t.status !== 'lobby' || t.isOrganizer) return;
+  showConfirm('Leave this tournament?', 'You can join again with the code while it is still open.', async () => {
+    try{
+      tcur.leaving = true;
+      await withTimeout(tourRef(t.code).transaction(cur => {
+        if(!cur || cur.status !== 'lobby' || !cur.players) return;
+        delete cur.players[t.me];
+        return cur;
+      }), 8000);
+      tstoreRemove(t.code);
+      leaveTournamentHub();
+    }catch(e){ if(tcur) tcur.leaving = false; showToast('Could not leave. Please try again.', true); }
+  });
+}
+function deleteTournament(){
+  const t = tournament;
+  if(!t || !t.isOrganizer) return;
+  showConfirm('Delete this tournament?', 'It is removed for everybody, including all results. This cannot be undone.', async () => {
+    try{
+      tcur.leaving = true;
+      t.fixtures.forEach(f => { if(f.roomId) roomRef(f.roomId).remove().catch(() => {}); });
+      await withTimeout(tourRef(t.code).remove(), 8000);
+      tstoreRemove(t.code);
+      leaveTournamentHub();
+    }catch(e){ if(tcur) tcur.leaving = false; showToast('Could not delete the tournament. Please try again.', true); }
+  });
+}
+function withdrawPlayer(pid){
+  const t = tournament;
+  if(!t || !t.isOrganizer || t.status !== 'running') return;
+  const p = t.playerList.find(x => x.id === pid);
+  if(!p || p.withdrawn) return;
+  showConfirm('Withdraw ' + p.name + '?', 'All of their unfinished games are awarded to their opponents. This cannot be undone.', async () => {
+    try{
+      await withTimeout(tourRef(t.code).transaction(cur => {
+        if(!cur || !cur.players || !cur.players[pid]) return;
+        cur.players[pid].withdrawn = true;
+        Object.keys(cur.fixtures || {}).forEach(fid => {
+          const f = cur.fixtures[fid];
+          if((f.whiteId === pid || f.blackId === pid) && !(f.result && f.result.value))
+            f.result = {value: f.whiteId === pid ? 'black' : 'white', reason: 'withdrawn', ts: Date.now()};
+        });
+        return cur;
+      }), 10000);
+    }catch(e){ console.error(e); showToast('Could not withdraw the player. Please try again.', true); }
+  });
+}
+async function reissueLink(pid){
+  const t = tournament;
+  if(!t || !t.isOrganizer) return;
+  const p = t.playerList.find(x => x.id === pid);
+  if(!p) return;
+  const token = newToken(), th = sha256Hex(token);
+  const prev = {token: tcur.token, th: tcur.th};
+  if(pid === t.me){ tcur.token = token; tcur.th = th; }      // must be in place before our own listener sees the change
+  try{
+    await withTimeout(tourRef(t.code).child('players').child(pid).child('th').set(th), 8000);
+    if(pid === t.me) tstoreUpsert({code: t.code, token, name: p.name, tname: t.name});
+    const link = personalLink(t.code, token);
+    showModal('\u{1F517}', 'New link for ' + p.name,
+      'Send this link to <strong>' + escapeHtml(p.name) + '</strong>. Their old link no longer works.<br/><input type="text" readonly value="' + escapeHtml(link) + '" onclick="this.select()" style="margin-top:12px;font-size:.72rem"/>',
+      [{label: 'Copy link', cls: 'btn-cyan', fn: () => copyText(link, 'the link')}, {label: 'Done', cls: 'btn-ghost', fn: closeModal}]);
+  }catch(e){
+    if(pid === t.me){ tcur.token = prev.token; tcur.th = prev.th; }
+    showToast('Could not create a new link. Please try again.', true);
+  }
+}
+function organizerSetResult(fid){
+  const t = tournament;
+  if(!t || !t.isOrganizer) return;
+  const f = t.fixtures.find(x => x.id === fid);
+  if(!f || f.status === 'done') return;
+  showModal('\u2696\uFE0F', 'Set the result', escapeHtml(f.white) + ' (White) vs ' + escapeHtml(f.black) + ' (Black)<br/><span style="color:var(--text3);font-size:.8rem">For no-shows or disputes. This cannot be changed afterwards.</span>', [
+    {label: f.white + ' wins', cls: 'btn-cyan', fn: () => applyOrganizerResult(fid, 'white')},
+    {label: 'Draw', cls: 'btn-outline', fn: () => applyOrganizerResult(fid, 'draw')},
+    {label: f.black + ' wins', cls: 'btn-cyan', fn: () => applyOrganizerResult(fid, 'black')},
+    {label: 'Cancel', cls: 'btn-ghost', fn: closeModal}
+  ]);
+}
+async function applyOrganizerResult(fid, value){
+  closeModal();
+  const t = tournament;
+  const f = t && t.fixtures.find(x => x.id === fid);
+  if(!f) return;
+  try{
+    await withTimeout(tourRef(t.code).child('fixtures').child(fid).child('result')
+      .transaction(cur => cur ? undefined : {value, reason: 'organizer', ts: Date.now()}), 8000);
+    if(f.roomId){                                         // lets a game that is open right now end too (only if the room exists)
+      const ex = await withTimeout(roomRef(f.roomId).child('white').once('value'), 8000);
+      if(ex.val()) roomRef(f.roomId).child('result').set({value, reason: 'organizer'}).catch(() => {});
+    }
+  }catch(e){ console.error(e); showToast('Could not save the result. Please try again.', true); }
+}
+
+/* ── matches ──────────────────────────────────────────────────── */
+function openMatch(fid){
+  const t = tournament;
+  const f = t && t.fixtures.find(x => x.id === fid);
+  if(!f) return;
+  const url = window.location.href.split('#')[0] + '#room=' + f.roomId + '&t=' + t.code + '&f=' + f.id;
+  if(!window.open(url, '_blank')) showToast('Your browser may have blocked the new tab. Allow pop-ups for this site and try again.', true);
+}
+function spectateFixture(fid){
+  const t = tournament;
+  const f = t && t.fixtures.find(x => x.id === fid);
+  if(!f || !f.opened){ showToast('This match has not been opened yet.', true); return; }
+  window.open(window.location.href.split('#')[0] + '#room=' + f.roomId + '&spectate=1', '_blank');
+}
+/* A match tab: work out which seat this device owns from the stored personal link, then rebuild the game */
+async function openTournamentMatch(roomId, tcode, fid, spectate){
+  try{
+    const snap = await withTimeout(tourRef(tcode).once('value'), 10000);
+    const data = snap.val();
+    const f = data && data.fixtures && data.fixtures[fid];
+    if(!f || f.roomId !== roomId){ alert('This match could not be found.'); return; }
+    const pl = data.players || {};
+    const entry = tstoreFind(tcode);
+    const th = entry ? sha256Hex(entry.token) : null;
+    const me = th ? Object.keys(pl).find(id => pl[id].th === th) : null;
+    let seat = 'spectator';
+    if(!spectate && me){ if(f.whiteId === me) seat = 'white'; else if(f.blackId === me) seat = 'black'; }
+    let tc = null; try{ tc = JSON.parse(data.tc); }catch(e){}
+    const white = pl[f.whiteId] ? pl[f.whiteId].name : 'White', black = pl[f.blackId] ? pl[f.blackId].name : 'Black';
+    const mode = data.mode === 'friendly' ? 'friendly' : 'competitive';
+    if(seat !== 'spectator'){
+      // the first player to arrive creates the room; later arrivals (and returning players) find it as it was left
+      await withTimeout(roomRef(roomId).transaction(cur => cur ? undefined : {
+        white, black, round: f.round, tc: data.tc, mode, roles: {white: false, black: false},
+        game: {fen: 'start', lastMoveFrom: '', lastMoveTo: '', history: ''}, draw: {offeredBy: ''}, result: {value: ''},
+        tournament: {code: tcode, fixtureId: fid}, ts: Date.now()
+      }), 8000);
+      if(!f.opened) tourRef(tcode).child('fixtures').child(fid).update({opened: true, openedBy: me, openedAt: Date.now()}).catch(() => {});
+    } else {
+      const ex = await withTimeout(roomRef(roomId).child('white').once('value'), 8000);
+      if(!ex.val()){ alert('This match has not been opened yet. Try again once a player has opened it.'); return; }
+    }
+    roomParams = {fixtureId: roomId, white, black, round: f.round, tc, mode, tournament: {code: tcode, fixtureId: fid}};
+    joinAsSeat(seat);
+  }catch(e){
+    console.error('openTournamentMatch failed', e);
+    alert('Could not open the match. Please check your connection and try again.');
+  }
+}
+/* Seat comes from who you are, so there is nothing to claim and a returning player is never locked out */
+function joinAsSeat(role){
+  myRole = role;
+  boardFlipped = (role === 'black');
+  if(roomParams.tc) selectedTC = roomParams.tc;
+  currentMatch = {fixtureId: roomParams.fixtureId, white: roomParams.white, black: roomParams.black};
+  if(role === 'spectator') registerSpectator(roomParams.fixtureId);
+  _launchRoomGame();
+}
+function leaveTournamentMatch(){
+  const tr = roomParams && roomParams.tournament;
+  stopClocks();
+  detachAllListeners();
+  unregisterSpectator();
+  closeModal(); updateWatchCount(0);
+  roomParams = null; currentMatch = null; gameEnded = false;
+  if(tr && tstoreFind(tr.code)) resumeTournament(tr.code); else showScreen('screen-home');
+}
+/* Called from the match tab when a game ends. Both players do it; the first write wins. */
+function recordTournamentResult(value, reason){
+  const tr = roomParams && roomParams.tournament;
+  if(!tr || myRole === 'spectator') return;
+  tourRef(tr.code).child('fixtures').child(tr.fixtureId).child('result')
+    .transaction(cur => cur ? undefined : {value, reason: reason || '', ts: Date.now()}).catch(() => {});
+}
+
+/* Safety net: settle games that finished (or ran out of time) while nobody had the match open.
+   A player's clock is "real time": remaining time at their last move minus the time since. */
+function timedOutSide(g, tc){
+  if(!g || !g.history || !tc || tc.base === null || typeof g.ts !== 'number') return null;
+  const hist = g.history.split(',').filter(Boolean);
+  if(!hist.length) return null;
+  const ch = new Chess();
+  for(const m of hist){ if(!ch.move(m)) return null; }
+  if(ch.game_over()) return null;
+  const turn = ch.turn();
+  const remaining = turn === 'w' ? g.clockW : g.clockB;
+  if(typeof remaining !== 'number' || remaining < 0) return null;
+  const elapsed = (Date.now() + serverOffset - g.ts) / 1000;
+  return remaining - elapsed <= 0 ? (turn === 'w' ? 'white' : 'black') : null;     // the side to move has run out
+}
+async function reconcileTournament(){
+  const t = tournament;
+  if(!t || t.status !== 'running' || tReconcileBusy || !tcur || tcur.leaving) return;
+  tReconcileBusy = true;
+  try{
+    for(const f of t.fixtures){
+      if(f.status === 'done' || !f.opened || !f.roomId) continue;
+      const room = (await withTimeout(roomRef(f.roomId).once('value'), 8000)).val();
+      if(!room) continue;
+      let value = room.result && room.result.value ? room.result.value : null;
+      let reason = room.result ? (room.result.reason || '') : '';
+      if(!value){
+        const loser = timedOutSide(room.game, t.tc);
+        if(loser){
+          value = loser === 'white' ? 'black' : 'white'; reason = 'time';
+          roomRef(f.roomId).child('result').transaction(cur => (cur && cur.value) ? undefined : {value, reason}).catch(() => {});
+        }
+      }
+      if(value) tourRef(t.code).child('fixtures').child(f.id).child('result')
+        .transaction(cur => cur ? undefined : {value, reason, ts: Date.now()}).catch(() => {});
+    }
+  }catch(e){ console.warn('reconcile failed:', e.message); }
+  finally{ tReconcileBusy = false; }
+}
+
+/* ── opening a tournament from a personal link ────────────────── */
+function checkTournamentHash(){
+  const hash = window.location.hash;
+  if(!hash || !hash.startsWith('#t=')) return;
+  const parts = hash.slice(3).split('&');
+  const code = parts[0];
+  let token = '';
+  parts.slice(1).forEach(p => { if(p.indexOf('p=') === 0) token = p.slice(2); });
+  if(!/^\d{8}$/.test(code) || !/^[0-9a-f]{32}$/.test(token)) return;
+  loginWithLink(code, token);
+}
+async function loginWithLink(code, token){
+  try{
+    const data = (await withTimeout(tourRef(code).once('value'), 10000)).val();
+    if(!data){ showToast('This tournament does not exist any more.', true); openTournamentMenu(); return; }
+    const th = sha256Hex(token), pl = data.players || {};
+    const pid = Object.keys(pl).find(id => pl[id].th === th);
+    if(!pid){ showToast('This personal link is not valid any more. Ask the organizer for a new one.', true); openTournamentMenu(); return; }
+    tstoreUpsert({code, token, name: pl[pid].name, tname: data.name});
+    enterTournament(code, token);
+  }catch(e){
+    console.error('loginWithLink failed', e);
+    showToast('Could not open the tournament. Please check your connection and try again.', true);
+    openTournamentMenu();
+  }
+}
+
 /* ─── BOOT ───────────────────────────────────────── */
-buildNameFields();
 buildTCGrid('duel-tc-grid');
 buildTCGrid('tourn-tc-grid');
 buildTCGrid('online-tc-grid');
@@ -3673,6 +4251,7 @@ loadPieceImages(() => {
 
 // If this tab was opened from a tournament hub (URL hash #room=<id>), load that room from Firebase
 checkRoomHash();
+checkTournamentHash();
 
 let resizeTimer;
 window.addEventListener('resize',()=>{
